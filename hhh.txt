@@ -1,0 +1,5 @@
+GEMINI_API_KEY=sk-aba8e9240d01429a-ab2db9-cfd08136
+GEMINI_MODEL=kyle-1.9
+PORT=3000
+
+API_BASE_URL=https://router.kynx.space/v1
