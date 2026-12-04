@@ -477,7 +477,8 @@
                   id="personNameInput"
                   type="text"
                   maxlength="40"
-                  placeholder="VD: Minh Anh, Thầy Tùng..."
+                  placeholder="Gõ không dấu (VD: dung -> Dũng)..."
+                  autocomplete="off"
                   required
                 />
               </div>
@@ -491,6 +492,15 @@
                 />
               </div>
             </div>
+
+            <!-- Gợi ý tên Tiếng Việt có dấu & lọc theo chữ cái A-Y -->
+            <div class="name-picker-box">
+              <div id="nameLettersBar" class="name-letters-bar" aria-label="Chọn chữ cái đầu"></div>
+              <div id="nameSuggestionsBar" class="name-suggestions-bar">
+                <span class="name-hint">Gõ không dấu (vd: <strong>dung</strong>) hoặc bấm chữ cái bên trên để chọn tên có dấu</span>
+              </div>
+            </div>
+
             <button id="captureSaveFaceBtn" type="submit" class="primary-btn full-btn">
               📸 Chụp &amp; Lưu khuôn mặt ngay
             </button>
@@ -500,7 +510,13 @@
           <div class="saved-faces-section">
             <div class="saved-faces-head">
               <span>Danh sách khuôn mặt đã lưu (<span id="savedFacesCount">0</span>)</span>
-              <small>Bấm vào tên để chuyển nhanh hoặc dùng camera quét</small>
+              <input
+                id="savedFacesSearch"
+                class="saved-search-input"
+                type="text"
+                placeholder="Tìm tên (gõ không dấu)..."
+                autocomplete="off"
+              />
             </div>
             <div id="savedFacesList" class="saved-faces-list"></div>
           </div>
@@ -512,6 +528,7 @@
     <script src="robot.js"></script>
     <script src="speech.js"></script>
     <script src="face.js"></script>
+    <script src="names.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
