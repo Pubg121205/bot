@@ -72,8 +72,11 @@
   const faceRegisterForm = document.getElementById('faceRegisterForm');
   const personNameInput = document.getElementById('personNameInput');
   const personNoteInput = document.getElementById('personNoteInput');
+  const nameLettersBar = document.getElementById('nameLettersBar');
+  const nameSuggestionsBar = document.getElementById('nameSuggestionsBar');
   const captureSaveFaceBtn = document.getElementById('captureSaveFaceBtn');
   const savedFacesCount = document.getElementById('savedFacesCount');
+  const savedFacesSearch = document.getElementById('savedFacesSearch');
   const savedFacesList = document.getElementById('savedFacesList');
 
   let serverHasKey = false;
@@ -83,6 +86,7 @@
   let profiles = [];
   let activeProfile = null;
   let currentFaceTab = 'scan';
+  let activeLetterFilter = '';
 
   let settings = loadSettings();
   let history = loadHistory();
@@ -721,8 +725,76 @@
     }
   }
 
+  function renderNamePickerUI() {
+    const helper = window.VietnameseNameHelper;
+    if (!helper || !nameLettersBar || !nameSuggestionsBar) return;
+
+    if (!nameLettersBar.children.length) {
+      for (const letter of helper.getLettersList()) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'letter-btn';
+        btn.textContent = letter;
+        btn.dataset.letter = letter;
+        btn.addEventListener('click', () => {
+          activeLetterFilter = activeLetterFilter === letter ? '' : letter;
+          renderNamePickerUI();
+        });
+        nameLettersBar.appendChild(btn);
+      }
+    }
+
+    Array.from(nameLettersBar.children).forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.letter === activeLetterFilter);
+    });
+
+    const savedNames = profiles.map((p) => p.name);
+    const typed = personNameInput.value;
+    nameSuggestionsBar.innerHTML = '';
+
+    let chips = [];
+    if (typed.trim()) {
+      chips = helper.suggestVietnameseNames(typed, savedNames);
+    } else if (activeLetterFilter) {
+      chips = helper.getNamesByLetter(activeLetterFilter, savedNames).map((n) => ({ label: n, value: n }));
+    }
+
+    if (chips.length === 0) {
+      nameSuggestionsBar.innerHTML = typed.trim()
+        ? '<span class="name-hint">Không có gợi ý trùng khớp — bạn vẫn có thể lưu tên đang nhập.</span>'
+        : '<span class="name-hint">Gõ không dấu (vd: <strong>dung</strong>) hoặc bấm chữ cái bên trên để chọn tên có dấu</span>';
+      return;
+    }
+
+    for (const item of chips) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'name-chip';
+      chip.textContent = item.label;
+      chip.addEventListener('click', () => {
+        personNameInput.value = item.value;
+        activeLetterFilter = '';
+        renderNamePickerUI();
+        personNameInput.focus();
+      });
+      nameSuggestionsBar.appendChild(chip);
+    }
+  }
+
   function renderSavedFacesList() {
     if (!savedFacesList) return;
+    const helper = window.VietnameseNameHelper;
+    const query = helper
+      ? helper.stripVietnameseTones(savedFacesSearch?.value || '')
+      : (savedFacesSearch?.value || '').trim().toLowerCase();
+
+    const filtered = query
+      ? profiles.filter((p) => {
+          const n = helper ? helper.stripVietnameseTones(p.name) : p.name.toLowerCase();
+          return n.includes(query);
+        })
+      : profiles;
+
     savedFacesCount.textContent = String(profiles.length);
     savedFacesList.innerHTML = '';
 
@@ -732,7 +804,13 @@
       return;
     }
 
-    for (const prof of profiles) {
+    if (filtered.length === 0) {
+      savedFacesList.innerHTML =
+        '<div style="font-size:0.84rem;color:#64748b;padding:8px 4px;">Không tìm thấy tên nào khớp với từ khóa.</div>';
+      return;
+    }
+
+    for (const prof of filtered) {
       const row = document.createElement('div');
       row.className = `saved-face-item ${activeProfile?.id === prof.id ? 'active-profile' : ''}`;
 
@@ -885,6 +963,7 @@
   async function openFaceModal(initialTab = 'scan') {
     faceModal.classList.remove('hidden');
     renderSavedFacesList();
+    renderNamePickerUI();
     faceCamStatus.textContent = 'Đang khởi động camera & mô hình AI...';
     await setFaceTab(initialTab);
   }
@@ -905,6 +984,11 @@
   tabRegisterBtn?.addEventListener('click', () => setFaceTab('register'));
   faceStartChatBtn?.addEventListener('click', closeFaceModal);
   faceRescanBtn?.addEventListener('click', () => setFaceTab(currentFaceTab));
+  personNameInput?.addEventListener('input', () => {
+    activeLetterFilter = '';
+    renderNamePickerUI();
+  });
+  savedFacesSearch?.addEventListener('input', renderSavedFacesList);
 
   faceRegisterForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
